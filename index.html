@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#04060d">
+<title>赛博拼豆 · CYBER-BEADS</title>
+<style>
+:root {
+  --bg: #04060d;
+  --panel: #0a1020;
+  --panel2: #0d1530;
+  --line: #1c2a4a;
+  --line2: #2a3a64;
+  --fg: #d7e6ff;
+  --muted: #6d7fa8;
+  --cyan: #00f0ff;
+  --magenta: #ff2d95;
+  --yellow: #ffe14d;
+  --green: #3dff8f;
+  --err: #ff5d5d;
+  --mono: ui-monospace, "SF Mono", "Cascadia Mono", Menlo, Consolas, "JetBrains Mono", "Noto Sans Mono CJK SC", monospace;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+html, body { height: 100%; }
+body {
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--mono);
+  font-size: 13px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  user-select: none;
+  -webkit-user-select: none;
+}
+/* 扫描线叠层 */
+body::after {
+  content: "";
+  position: fixed; inset: 0; z-index: 60; pointer-events: none;
+  background: repeating-linear-gradient(0deg, rgba(255,255,255,0.015) 0 1px, transparent 1px 3px);
+  mix-blend-mode: screen;
+}
+
+/* ---------- 顶栏 ---------- */
+header {
+  display: flex; align-items: center; gap: 12px;
+  padding: 8px 14px;
+  border-bottom: 1px solid var(--line);
+  background: linear-gradient(180deg, #070c1a, #04060d);
+  flex: 0 0 auto; z-index: 10;
+}
+.logo { font-size: 17px; font-weight: 700; letter-spacing: 2px; position: relative; color: #eaf6ff; white-space: nowrap; }
+.logo::before, .logo::after {
+  content: attr(data-text);
+  position: absolute; inset: 0; opacity: 0.6; pointer-events: none;
+}
+.logo::before { color: var(--magenta); transform: translate(-1.5px, 0); clip-path: inset(0 0 45% 0); }
+.logo::after  { color: var(--cyan);   transform: translate(1.5px, 0);  clip-path: inset(55% 0 0 0); }
+.logo .dot { color: var(--magenta); }
+header .title-wrap { display: flex; align-items: baseline; gap: 8px; min-width: 0; flex: 1; }
+#title-input {
+  background: transparent; border: none; border-bottom: 1px dashed transparent;
+  color: var(--fg); font: inherit; font-size: 13px; letter-spacing: 1px;
+  padding: 2px 4px; outline: none; width: 150px;
+}
+#title-input:hover, #title-input:focus { border-bottom-color: var(--line2); }
+header .spacer { flex: 1; }
+.chip {
+  font-size: 11px; letter-spacing: 1px;
+  color: var(--muted); border: 1px solid var(--line);
+  padding: 3px 9px; border-radius: 3px; white-space: nowrap;
+  background: var(--panel);
+}
+#saved-chip.dirty { color: var(--yellow); border-color: rgba(255,225,77,.4); }
+
+/* ---------- 主体 ---------- */
+main { flex: 1; display: flex; min-height: 0; }
+
+/* 画布区 */
+.board-panel {
+  flex: 1; min-width: 0; position: relative;
+  display: flex; flex-direction: column;
+  background:
+    radial-gradient(ellipse 70% 55% at 50% 42%, rgba(0,240,255,0.05), transparent 70%),
+    var(--bg);
+}
+#board {
+  flex: 1; width: 100%; height: 100%;
+  display: block; touch-action: none; cursor: pointer;
+}
+.board-toolbar {
+  position: absolute; bottom: 10px; left: 50%; transform: translateX(-50%);
+  display: flex; gap: 6px; align-items: center;
+  background: rgba(10,16,32,0.85); backdrop-filter: blur(6px);
+  border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px;
+  z-index: 5;
+}
+.btb { width: 30px; height: 30px; font-size: 14px; }
+#coord {
+  color: var(--cyan); font-size: 11px; letter-spacing: 1px;
+  padding: 0 6px; min-width: 52px; text-align: center;
+  text-shadow: 0 0 8px rgba(0,240,255,0.6);
+}
+
+/* ---------- 侧栏 ---------- */
+.side {
+  width: 258px; flex: 0 0 auto; overflow-y: auto;
+  background: var(--panel); border-left: 1px solid var(--line);
+  padding: 12px; display: flex; flex-direction: column; gap: 12px;
+  z-index: 20;
+}
+.side h3 {
+  font-size: 11px; font-weight: 400; color: var(--muted);
+  letter-spacing: 3px; margin-bottom: 7px;
+}
+.side h3::before { content: "▸ "; color: var(--magenta); }
+.side section { border-bottom: 1px solid var(--line); padding-bottom: 12px; }
+.side section:last-child { border-bottom: none; padding-bottom: 0; }
+
+.tools { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; }
+button {
+  font-family: inherit; color: var(--fg); background: var(--panel2);
+  border: 1px solid var(--line); border-radius: 4px;
+  cursor: pointer; font-size: 12px; letter-spacing: 1px;
+  padding: 7px 8px; min-height: 32px;
+}
+button:hover { border-color: var(--line2); background: #111c3a; }
+button.active { color: var(--cyan); border-color: var(--cyan); background: rgba(0,240,255,0.08); box-shadow: 0 0 10px rgba(0,240,255,0.15) inset; }
+button:disabled { opacity: 0.35; cursor: default; }
+button:disabled:hover { border-color: var(--line); background: var(--panel2); }
+.btn-row { display: flex; gap: 5px; flex-wrap: wrap; }
+.btn-row button { flex: 1; white-space: nowrap; }
+.btn-ghost { background: transparent; }
+
+.sym-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; }
+.sym-row button { font-size: 11px; padding: 6px 2px; }
+#sym-label { font-size: 11px; color: var(--muted); letter-spacing: 1px; }
+
+/* 调色板 */
+#palette { display: grid; grid-template-columns: repeat(8, 1fr); gap: 4px; }
+.swatch {
+  aspect-ratio: 1; padding: 0; min-height: 0; border-radius: 3px;
+  border: 1px solid var(--line2); position: relative;
+}
+.swatch.active { outline: 2px solid var(--cyan); outline-offset: 1px; box-shadow: 0 0 8px var(--cyan); }
+.swatch.active::after {
+  content: ""; position: absolute; inset: 0;
+  border: 1px solid rgba(0,0,0,0.5);
+}
+
+/* 当前颜色 */
+.color-bar { display: flex; align-items: center; gap: 8px; }
+#current-color {
+  width: 26px; height: 26px; border-radius: 4px; flex: 0 0 auto;
+  border: 1px solid var(--line2); box-shadow: 0 0 10px rgba(255,255,255,0.15);
+}
+#current-name { font-size: 11px; letter-spacing: 1px; color: var(--muted); }
+
+/* 样稿 */
+.sample-btn {
+  text-align: left; line-height: 1.5; flex: 1;
+  border-color: rgba(255,45,149,0.35);
+}
+.sample-btn:hover { border-color: var(--magenta); }
+
+/* 统计 */
+#stats { display: flex; flex-direction: column; gap: 3px; }
+.stat-row { display: flex; align-items: center; gap: 7px; padding: 2px 0; }
+.stat-dot { width: 10px; height: 10px; border-radius: 50%; flex: 0 0 auto; box-shadow: 0 0 5px currentColor; }
+.stat-name { flex: 1; font-size: 12px; }
+.stat-code { color: var(--muted); font-size: 10px; letter-spacing: 1px; }
+.stat-count { color: var(--yellow); font-size: 12px; }
+.stats-empty { color: var(--muted); font-size: 11px; line-height: 1.8; }
+.stats-foot { color: var(--green); font-size: 11px; letter-spacing: 1px; padding-top: 4px; border-top: 1px dashed var(--line); margin-top: 4px; }
+
+/* toast */
+#toasts {
+  position: fixed; left: 12px; bottom: 12px; z-index: 100;
+  display: flex; flex-direction: column; gap: 6px; pointer-events: none;
+}
+.toast {
+  background: rgba(10,16,32,0.92); border: 1px solid var(--cyan);
+  border-radius: 4px; padding: 8px 12px; font-size: 12px; letter-spacing: 1px;
+  box-shadow: 0 0 16px rgba(0,240,255,0.25);
+  animation: toast-in 0.18s ease-out;
+  max-width: 320px;
+}
+.toast-warn { border-color: var(--yellow); }
+.toast-err { border-color: var(--err); }
+@keyframes toast-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+
+/* 移动端面板开关 */
+#btn-panel { display: none; }
+#panel-close { display: none; }
+
+/* ---------- 移动端 ---------- */
+@media (max-width: 760px) {
+  main { flex-direction: column; }
+  .board-panel { flex: 1; }
+  .side {
+    position: fixed; right: 0; top: 0; bottom: 0; width: min(300px, 84vw);
+    transform: translateX(100%); transition: transform 0.2s ease;
+    box-shadow: -8px 0 30px rgba(0,0,0,0.6);
+    z-index: 90;
+  }
+  body.panel-open .side { transform: none; }
+  #btn-panel { display: inline-block; }
+  #panel-close {
+    display: block; position: sticky; top: 0; float: right;
+    background: transparent; border-color: var(--line2);
+  }
+  .logo { font-size: 14px; letter-spacing: 1px; }
+  #title-input { width: 92px; font-size: 12px; }
+  .chip { padding: 3px 6px; font-size: 10px; }
+  .board-toolbar { bottom: 8px; }
+}
+
+/* ---------- 手表（≤280px 宽 或 ≤300px 高） ---------- */
+@media (max-width: 280px), (max-height: 300px) {
+  body { font-size: 11px; }
+  .logo { font-size: 11px; }
+  #title-input { width: 56px; font-size: 10px; }
+  #device-chip, #saved-chip { display: none; }
+  .btb { width: 26px; height: 26px; font-size: 12px; }
+  .tools { grid-template-columns: repeat(4, 1fr); }
+  button { padding: 5px 4px; min-height: 26px; font-size: 11px; }
+  #palette { grid-template-columns: repeat(6, 1fr); gap: 3px; }
+  header { padding: 5px 8px; gap: 6px; }
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo" data-text="赛博拼豆">赛博拼豆<span class="dot">▮</span></div>
+  <div class="title-wrap">
+    <input id="title-input" value="未命名图案" maxlength="32" spellcheck="false">
+  </div>
+  <div class="spacer"></div>
+  <span class="chip" id="device-chip">⌖ 未连接设备</span>
+  <span class="chip" id="saved-chip">已保存</span>
+  <button id="btn-panel" class="chip">≡ 面板</button>
+</header>
+
+<main>
+  <div class="board-panel">
+    <canvas id="board"></canvas>
+    <div class="board-toolbar">
+      <button class="btb" id="btn-undo" title="撤销 (Ctrl/Cmd+Z)">↶</button>
+      <button class="btb" id="btn-redo" title="重做 (Ctrl/Cmd+Shift+Z)">↷</button>
+      <button class="btb" id="btn-zoomin" title="放大">＋</button>
+      <button class="btb" id="btn-zoomout" title="缩小">－</button>
+      <button class="btb" id="btn-fit" title="适应窗口">⤢</button>
+      <button class="btb" id="btn-grid" title="网格开关">▦</button>
+      <span id="coord">—</span>
+    </div>
+  </div>
+
+  <aside class="side" id="side">
+    <button id="panel-close" title="关闭面板">✕</button>
+
+    <section>
+      <h3>工具</h3>
+      <div class="tools">
+        <button data-tool="pen" title="画豆 (P)">● 画豆</button>
+        <button data-tool="eraser" title="擦除">◌ 擦除</button>
+        <button data-tool="fill" title="区域填充">▣ 填充</button>
+        <button data-tool="picker" title="取色">◉ 取色</button>
+      </div>
+    </section>
+
+    <section>
+      <h3>对称</h3>
+      <div class="sym-row">
+        <button data-sym="off">关</button>
+        <button data-sym="h">左右</button>
+        <button data-sym="v">上下</button>
+        <button data-sym="4">四向</button>
+      </div>
+      <div id="sym-label" style="margin-top:6px">对称:关</div>
+    </section>
+
+    <section>
+      <h3>当前颜色</h3>
+      <div class="color-bar">
+        <div id="current-color"></div>
+        <span id="current-name"></span>
+      </div>
+    </section>
+
+    <section>
+      <h3>调色板 · 赛博色 CY</h3>
+      <div id="palette"></div>
+    </section>
+
+    <section>
+      <h3>样稿</h3>
+      <div class="btn-row">
+        <button class="sample-btn" id="btn-sample-0">👻 幽灵</button>
+        <button class="sample-btn" id="btn-sample-1">⚡ 闪电</button>
+      </div>
+    </section>
+
+    <section>
+      <h3>图纸</h3>
+      <div class="btn-row">
+        <button id="btn-clear">清空</button>
+        <button id="btn-import">导入 JSON</button>
+      </div>
+      <div class="btn-row" style="margin-top:5px">
+        <button id="btn-export-png">导出 PNG</button>
+        <button id="btn-export-json">导出 JSON</button>
+      </div>
+      <div class="btn-row" style="margin-top:5px">
+        <button id="btn-copy-list" class="btn-ghost">复制用料清单</button>
+      </div>
+      <div class="btn-row" style="margin-top:5px">
+        <button id="btn-ring" style="display:none">⌖ 连接指环</button>
+      </div>
+      <input type="file" id="file-input" accept="application/json,.json" style="display:none">
+    </section>
+
+    <section>
+      <h3>用料统计</h3>
+      <div id="stats"></div>
+    </section>
+  </aside>
+</main>
+
+<div id="toasts"></div>
+
+<script src="js/data.js"></script>
+<script src="js/engine.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>

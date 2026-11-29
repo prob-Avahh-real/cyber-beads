@@ -1,0 +1,16 @@
+{
+  "name": "cyber-beads",
+  "version": "1.0.0",
+  "private": true,
+  "description": "赛博拼豆 — 霓虹风拼豆图案设计器（手机 + 手表 + 智能指环/手杖）",
+  "scripts": {
+    "build": "node scripts/build-web.js",
+    "test": "node --test 'test/*.test.mjs'"
+  },
+  "devDependencies": {
+    "@capacitor/android": "^7.2.0",
+    "@capacitor/cli": "^7.2.0",
+    "@capacitor/core": "^7.2.0",
+    "@capacitor/ios": "^7.2.0"
+  }
+}

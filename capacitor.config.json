@@ -1,0 +1,10 @@
+{
+  "appId": "com.cyberbeads.app",
+  "appName": "赛博拼豆",
+  "webDir": "www",
+  "ios": { "contentInset": "automatic" },
+  "android": { "allowMixedContent": true },
+  "plugins": {
+    "StatusBar": { "style": "DARK", "backgroundColor": "#04060d" }
+  }
+}
